@@ -2,16 +2,17 @@
 - name: Probar conexion con FortiGate desde AWX
   hosts: all
   gather_facts: no
-  collections:
-    - fortinet.fortios
   tasks:
-    - name: Consultar estado del sistema
-      fortios_monitor_fact:
-        vdom: "root"
-        access_token: "{{ fgt_token }}"
-        selector: "system_status"
+    - name: Consultar estado del sistema via API REST
+      ansible.builtin.uri:
+        url: "https://{{ ansible_host }}:{{ ansible_httpapi_port }}/api/v2/monitor/system/status"
+        method: GET
+        headers:
+          Authorization: "Bearer {{ fgt_token }}"
+        validate_certs: no
+        return_content: yes
       register: resultado
 
     - name: Mostrar version y hostname
-      debug:
-        msg: "Conectado a {{ resultado.meta.results.hostname }} - Version {{ resultado.meta.version }}"
+      ansible.builtin.debug:
+        msg: "Conectado a {{ resultado.json.results.hostname }} - Version {{ resultado.json.version }}"
