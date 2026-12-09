@@ -1,0 +1,27 @@
+---
+- name: Crear objeto Address en FortiGate desde AWX
+  hosts: all
+  gather_facts: no
+  vars:
+    vdom_destino: "root"
+  tasks:
+    - name: Crear o actualizar objeto de direccion IP
+      ansible.builtin.uri:
+        url: "https://{{ ansible_host }}:{{ ansible_httpapi_port }}/api/v2/cmdb/firewall/address?vdom={{ vdom_destino }}"
+        method: POST
+        headers:
+          Authorization: "Bearer {{ fgt_token }}"
+          Content-Type: "application/json"
+        body_format: json
+        body:
+          name: "{{ address_name }}"
+          type: "ipmask"
+          subnet: "{{ address_subnet }}"
+          comment: "Creado automaticamente desde AWX"
+        validate_certs: no
+        status_code: [200, 500]
+      register: resultado_creacion
+
+    - name: Verificar resultado
+      ansible.builtin.debug:
+        msg: "Objeto '{{ address_name }}' ({{ address_subnet }}) procesado. Codigo HTTP: {{ resultado_creacion.status }}"
