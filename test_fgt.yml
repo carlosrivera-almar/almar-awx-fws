@@ -8,7 +8,7 @@
     - name: Consultar estado del sistema
       fortios_monitor_fact:
         vdom: "root"
-        access_token: "{{ access_token }}"
+        access_token: "{{ fgt_api_key }}"
         selector: "system_status"
       register: resultado
 
