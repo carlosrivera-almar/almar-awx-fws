@@ -1,0 +1,28 @@
+---
+- name: Consultar Address Group FortiGate
+  hosts: fortigates
+  gather_facts: false
+
+  collections:
+    - fortinet.fortios
+
+  vars:
+    vdom: "root"
+
+  tasks:
+
+    - name: Consultar grupo de direcciones
+      fortinet.fortios.fortios_configuration_fact:
+        vdom: "{{ vdom }}"
+        selector: "firewall_addrgrp"
+        params:
+          name: "{{ address_group_name }}"
+      register: resultado
+
+    - name: Mostrar informacion del grupo
+      ansible.builtin.debug:
+        var: resultado.meta.results
+
+    - name: Mostrar nombres de los miembros
+      ansible.builtin.debug:
+        msg: "{{ resultado.meta.results.member | default([]) }}"
