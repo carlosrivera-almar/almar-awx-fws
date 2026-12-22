@@ -1,28 +1,35 @@
 ---
-- name: Consultar Address Group FortiGate
-  hosts: fortigates
+- name: Consultar Address Group en FortiGate
+  hosts: all
   gather_facts: false
 
-  collections:
-    - fortinet.fortios
-
   vars:
-    vdom: "root"
+    vdom_destino: "root"
 
   tasks:
 
-    - name: Consultar grupo de direcciones
-      fortinet.fortios.fortios_configuration_fact:
-        vdom: "{{ vdom }}"
-        selector: "firewall_addrgrp"
+    - name: Consultar Address Group mediante API REST
+      ansible.builtin.uri:
+        url: "https://{{ ansible_host }}:{{ ansible_httpapi_port }}/api/v2/cmdb/firewall/addrgrp"
+        method: GET
+        headers:
+          Authorization: "Bearer {{ fgt_token }}"
+        url_username: ""
+        validate_certs: false
+        return_content: true
+        status_code: 200
         params:
-          name: "{{ address_group_name }}"
-      register: resultado
+          vdom: "{{ vdom_destino }}"
+          filter: "name=={{ address_group_name }}"
+      register: resultado_grupo
+      no_log: true
 
-    - name: Mostrar informacion del grupo
-      ansible.builtin.debug:
-        var: resultado.meta.results
+    - name: Verificar que existe el grupo
+      ansible.builtin.assert:
+        that:
+          - resultado_grupo.json.results | length > 0
+        fail_msg: "No se encontro el Address Group solicitado."
 
-    - name: Mostrar nombres de los miembros
+    - name: Mostrar configuracion del Address Group
       ansible.builtin.debug:
-        msg: "{{ resultado.meta.results.member | default([]) }}"
+        var: resultado_grupo.json.results
