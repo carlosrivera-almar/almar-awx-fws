@@ -1,0 +1,24 @@
+---
+- name: Probar almacenamiento persistente AWX
+  hosts: all
+  gather_facts: false
+
+  tasks:
+    - name: Crear archivo de prueba
+      ansible.builtin.copy:
+        content: "Prueba de escritura desde AWX"
+        dest: "/backups/fortigate/prueba_awx.txt"
+        mode: '0600'
+      delegate_to: localhost
+
+    - name: Verificar archivo
+      ansible.builtin.stat:
+        path: "/backups/fortigate/prueba_awx.txt"
+      register: archivo
+      delegate_to: localhost
+
+    - name: Mostrar resultado
+      ansible.builtin.debug:
+        msg:
+          - "Archivo creado: {{ archivo.stat.exists }}"
+          - "Ruta: /backups/fortigate/prueba_awx.txt"
