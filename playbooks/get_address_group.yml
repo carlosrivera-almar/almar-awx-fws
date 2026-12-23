@@ -7,32 +7,31 @@
     vdom_destino: "root"
 
   tasks:
-    - name: Verificar variables de consulta
+
+    - name: Verificar variables
       ansible.builtin.debug:
         msg:
           - "FortiGate: {{ ansible_host }}"
           - "Puerto: {{ ansible_httpapi_port }}"
           - "Grupo: {{ address_group_name }}"
-          - "VDOM: {{ vdom_destino }}"
-          - "Token configurado: {{ fgt_token is defined }}"
+          - "Token disponible: {{ fgt_token is defined }}"
 
     - name: Consultar Address Group mediante API REST
       ansible.builtin.uri:
-        url: "https://{{ ansible_host }}:{{ ansible_httpapi_port }}/api/v2/cmdb/firewall/addrgrp/{{ address_group_name | urlencode }}?vdom={{ vdom_destino | urlencode }}"
+        url: "https://{{ ansible_host }}:{{ ansible_httpapi_port }}/api/v2/cmdb/firewall/addrgrp/{{ address_group_name | urlencode }}?vdom={{ vdom_destino }}"
         method: GET
         headers:
           Authorization: "Bearer {{ fgt_token }}"
         validate_certs: false
         return_content: true
         status_code: 200
-      register: resultado_grupo
-      no_log: false
+      register: resultado
 
-    - name: Mostrar respuesta del FortiGate
+    - name: Mostrar informacion del Address Group
       ansible.builtin.debug:
-        var: resultado_grupo.json
+        var: resultado.json.results
 
-    - name: Mostrar miembros del grupo
+    - name: Mostrar miembros
       ansible.builtin.debug:
-        msg: "{{ resultado_grupo.json.results[0].member | default([]) }}"
-      when: resultado_grupo.json.results | default([]) | length > 0
+        msg: "{{ resultado.json.results[0].member | default([]) }}"
+      when: resultado.json.results | default([]) | length > 0
