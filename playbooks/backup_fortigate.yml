@@ -12,12 +12,18 @@
       ansible.builtin.set_fact:
         fecha_backup: "{{ now(utc=true).strftime('%Y%m%d_%H%M%S') }}"
 
-    - name: Crear directorio temporal
-      ansible.builtin.file:
-        path: "{{ backup_dir }}"
-        state: directory
-        mode: '0700'
-      delegate_to: localhost
+- name: Verificar directorio de respaldos
+  ansible.builtin.stat:
+    path: "{{ backup_dir }}"
+  register: directorio_backup
+  delegate_to: localhost
+
+- name: Validar montaje del volumen
+  ansible.builtin.assert:
+    that:
+      - directorio_backup.stat.exists
+      - directorio_backup.stat.isdir
+    fail_msg: "El volumen persistente no esta montado en /backups/fortigate."
 
     - name: Descargar configuracion completa
       ansible.builtin.uri:
