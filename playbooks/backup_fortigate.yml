@@ -1,0 +1,57 @@
+---
+- name: Descargar backup de configuracion FortiGate
+  hosts: all
+  gather_facts: false
+
+  vars:
+    backup_dir: "/tmp/fortigate_backups"
+
+  tasks:
+
+    - name: Generar fecha del backup
+      ansible.builtin.set_fact:
+        fecha_backup: "{{ now(utc=true).strftime('%Y%m%d_%H%M%S') }}"
+
+    - name: Crear directorio temporal
+      ansible.builtin.file:
+        path: "{{ backup_dir }}"
+        state: directory
+        mode: '0700'
+      delegate_to: localhost
+
+    - name: Descargar configuracion completa
+      ansible.builtin.uri:
+        url: "https://{{ ansible_host }}:{{ ansible_httpapi_port }}/api/v2/monitor/system/config/backup?scope=global"
+        method: GET
+        headers:
+          Authorization: "Bearer {{ fgt_token }}"
+        validate_certs: false
+        return_content: true
+        status_code: 200
+        timeout: 120
+      register: backup_resultado
+      no_log: true
+
+    - name: Verificar contenido del backup
+      ansible.builtin.assert:
+        that:
+          - backup_resultado.content is defined
+          - backup_resultado.content | length > 100
+          - "'config-version=' in backup_resultado.content"
+        fail_msg: "No se recibio un backup valido del FortiGate."
+
+    - name: Guardar archivo de configuracion
+      ansible.builtin.copy:
+        content: "{{ backup_resultado.content }}"
+        dest: "{{ backup_dir }}/{{ inventory_hostname }}_{{ fecha_backup }}.conf"
+        mode: '0600'
+      delegate_to: localhost
+      no_log: true
+
+    - name: Mostrar resultado
+      ansible.builtin.debug:
+        msg:
+          - "Backup generado correctamente"
+          - "Firewall: {{ inventory_hostname }}"
+          - "Archivo: {{ backup_dir }}/{{ inventory_hostname }}_{{ fecha_backup }}.conf"
+          - "Tamano: {{ backup_resultado.content | length }} caracteres"
